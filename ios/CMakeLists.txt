@@ -14,7 +14,9 @@ set(ROOT ${CMAKE_CURRENT_SOURCE_DIR}/..)
 
 file(GLOB COMMON_SRC CONFIGURE_DEPENDS
   ${ROOT}/common/*.cpp ${ROOT}/common/freeverb/*.cpp)
-list(FILTER COMMON_SRC EXCLUDE REGEX "(UI|Spectrogram|Knob|Selection|Widget)[^/]*$")
+list(FILTER COMMON_SRC EXCLUDE REGEX "(UI|Spectrogram|Knob|Selection|Widget|Bitstream)[^/]*$")
+# revmodel needs libsamplerate's src.hpp, which Dragonfly doesn't use
+list(FILTER COMMON_SRC EXCLUDE REGEX "revmodel[^/]*$")
 
 # HAS_UI = ON uses the original artwork UI (Hall only for now); OFF = generic sliders
 function(add_dragonfly NAME DIR CODE HAS_UI)
