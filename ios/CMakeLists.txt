@@ -14,10 +14,15 @@ set(ROOT ${CMAKE_CURRENT_SOURCE_DIR}/..)
 
 file(GLOB COMMON_SRC CONFIGURE_DEPENDS
   ${ROOT}/common/*.cpp ${ROOT}/common/freeverb/*.cpp)
+list(FILTER COMMON_SRC EXCLUDE REGEX "(UI|Spectrogram|Knob|Selection|Widget)[^/]*$")
 
-function(add_dragonfly NAME DIR CODE)
+# HAS_UI = ON uses the original artwork UI (Hall only for now); OFF = generic sliders
+function(add_dragonfly NAME DIR CODE HAS_UI)
   file(GLOB DSP_SRC CONFIGURE_DEPENDS ${ROOT}/plugins/${DIR}/*.cpp)
-  list(FILTER DSP_SRC EXCLUDE REGEX "(Plugin|UI|Artwork|Widget|Window|Main)[^/]*$")
+  list(FILTER DSP_SRC EXCLUDE REGEX "(Plugin|UI|Widget|Window|Main)[^/]*$")
+  if(NOT HAS_UI)
+    list(FILTER DSP_SRC EXCLUDE REGEX "Artwork[^/]*$")
+  endif()
 
   juce_add_plugin(Dragonfly${NAME}
     PRODUCT_NAME "Dragonfly ${NAME}"
@@ -34,18 +39,22 @@ function(add_dragonfly NAME DIR CODE)
     ${ROOT}/ios/Source/Wrapper.cpp ${DSP_SRC} ${COMMON_SRC})
 
   target_include_directories(Dragonfly${NAME} PRIVATE
-    ${ROOT}/plugins/${DIR} ${ROOT}/common ${ROOT}/common/freeverb
+    ${ROOT}/ios/Source ${ROOT}/plugins/${DIR} ${ROOT}/common ${ROOT}/common/freeverb
     ${ROOT}/dpf ${ROOT}/dpf/distrho)
 
   target_compile_definitions(Dragonfly${NAME} PRIVATE
     JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0)
+  if(HAS_UI)
+    target_compile_definitions(Dragonfly${NAME} PRIVATE DF_HALL_UI=1)
+  endif()
 
   target_link_libraries(Dragonfly${NAME} PRIVATE
     juce::juce_audio_utils
+    juce::juce_dsp
     juce::juce_recommended_config_flags)
 endfunction()
 
-add_dragonfly(HallReverb       dragonfly-hall-reverb       Dfhl)
-add_dragonfly(RoomReverb       dragonfly-room-reverb       Dfrm)
-add_dragonfly(PlateReverb      dragonfly-plate-reverb      Dfpl)
-add_dragonfly(EarlyReflections dragonfly-early-reflections Dfer)
+add_dragonfly(HallReverb       dragonfly-hall-reverb       Dfhl ON)
+add_dragonfly(RoomReverb       dragonfly-room-reverb       Dfrm OFF)
+add_dragonfly(PlateReverb      dragonfly-plate-reverb      Dfpl OFF)
+add_dragonfly(EarlyReflections dragonfly-early-reflections Dfer OFF)
