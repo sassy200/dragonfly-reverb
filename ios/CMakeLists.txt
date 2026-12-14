@@ -43,7 +43,8 @@ function(add_dragonfly NAME DIR CODE HAS_UI)
     ${ROOT}/dpf ${ROOT}/dpf/distrho)
 
   target_compile_definitions(Dragonfly${NAME} PRIVATE
-    JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0)
+    JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0
+    LIBFV3_FLOAT LIBSRATE2_FLOAT)
   if(HAS_UI)
     target_compile_definitions(Dragonfly${NAME} PRIVATE DF_HALL_UI=1)
   endif()
