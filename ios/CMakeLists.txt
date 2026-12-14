@@ -49,6 +49,10 @@ function(add_dragonfly NAME DIR CODE HAS_UI)
     target_compile_definitions(Dragonfly${NAME} PRIVATE DF_HALL_UI=1)
   endif()
 
+  # old freeverb3 code uses throw(...) specs that C++17 rejects by default
+  target_compile_options(Dragonfly${NAME} PRIVATE
+    -Wno-dynamic-exception-spec -Wno-deprecated)
+
   target_link_libraries(Dragonfly${NAME} PRIVATE
     juce::juce_audio_utils
     juce::juce_dsp
