@@ -28,7 +28,7 @@ jobs:
     strategy:
       matrix:
         target: [macos-intel, macos-universal]
-    runs-on: macos-11
+    runs-on: macos-26-intel
     steps:
       - uses: actions/checkout@v6
         with:
