@@ -27,7 +27,10 @@ public:
             params.push_back(p);
             last.push_back(std::nanf(""));
         }
+        program = DEFAULT_BANK * PRESETS_PER_BANK + DEFAULT_PRESET;
     }
+
+    const std::vector<juce::AudioParameterFloat*>& getParams() const { return params; }
 
     const juce::String getName() const override { return JucePlugin_Name; }
     bool acceptsMidi() const override { return false; }
@@ -47,8 +50,15 @@ public:
         program = i;
         auto& pr = banks[i / PRESETS_PER_BANK].presets[i % PRESETS_PER_BANK];
         for (int k = 0; k < (int) params.size(); ++k)
-            params[k]->setValueNotifyingHost(
-                params[k]->convertTo0to1(pr.params[k]));
+        {
+#ifdef DF_HALL_UI
+            // like the original UI, presets don't touch the four level faders
+            if (k == (int) paramDry || k == (int) paramEarly
+                || k == (int) paramEarlySend || k == (int) paramLate) continue;
+#endif
+            params[(size_t) k]->setValueNotifyingHost(
+                params[(size_t) k]->convertTo0to1(pr.params[k]));
+        }
     }
 
     void prepareToPlay(double sr, int block) override
@@ -73,8 +83,8 @@ public:
 
         for (int k = 0; k < (int) params.size(); ++k)
         {
-            float v = params[k]->get();
-            if (v != last[k]) { dsp.setParameterValue(k, v); last[k] = v; }
+            float v = params[(size_t) k]->get();
+            if (v != last[(size_t) k]) { dsp.setParameterValue((uint32_t) k, v); last[(size_t) k] = v; }
         }
 
         if (inBuf.getNumSamples() < n) inBuf.setSize(2, n, false, false, true);
@@ -87,17 +97,14 @@ public:
     }
 
     bool hasEditor() const override { return true; }
-    juce::AudioProcessorEditor* createEditor() override
-    {
-        return new juce::GenericAudioProcessorEditor(*this);
-    }
+    juce::AudioProcessorEditor* createEditor() override;
 
     void getStateInformation(juce::MemoryBlock& dest) override
     {
         juce::XmlElement xml("DF");
         xml.setAttribute("program", program);
         for (int k = 0; k < (int) params.size(); ++k)
-            xml.setAttribute(PARAMS[k].symbol, (double) params[k]->get());
+            xml.setAttribute(PARAMS[k].symbol, (double) params[(size_t) k]->get());
         copyXmlToBinary(xml, dest);
     }
     void setStateInformation(const void* data, int size) override
@@ -107,7 +114,7 @@ public:
             program = xml->getIntAttribute("program", 0);
             for (int k = 0; k < (int) params.size(); ++k)
                 if (xml->hasAttribute(PARAMS[k].symbol))
-                    *params[k] = (float) xml->getDoubleAttribute(PARAMS[k].symbol);
+                    *params[(size_t) k] = (float) xml->getDoubleAttribute(PARAMS[k].symbol);
         }
     }
 
@@ -119,6 +126,19 @@ private:
     int program = 0;
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(DragonflyProcessor)
 };
+
+#ifdef DF_HALL_UI
+#include "Editor.h"
+#endif
+
+juce::AudioProcessorEditor* DragonflyProcessor::createEditor()
+{
+#ifdef DF_HALL_UI
+    return new DFUI::Editor(*this);
+#else
+    return new juce::GenericAudioProcessorEditor(*this);
+#endif
+}
 
 juce::AudioProcessor* JUCE_CALLTYPE createPluginFilter()
 {
